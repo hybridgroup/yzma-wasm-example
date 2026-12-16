@@ -4,9 +4,9 @@
 BUILD_DIR ?= build
 PORT ?= 8080
 
-# The llama.cpp build from llama-cpp-builder. v1.1.1 is the release that
-# yzma v1.35.0 installs. "latest" gets the newest nightly build.
-LLAMA_VERSION ?= v1.1.1
+# The llama.cpp build from llama-cpp-builder. v1.2.0 is the release that
+# yzma v1.36.0 installs. "latest" gets the newest nightly build.
+LLAMA_VERSION ?= v1.2.0
 
 # Use yzma-loader.js from the module that go.mod pins, not a local copy
 # that can drift.

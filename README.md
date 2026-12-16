@@ -63,7 +63,7 @@ program, and copies the page. The repository has no binary files.
 
 The download comes from
 [llama-cpp-builder](https://github.com/hybridgroup/llama-cpp-builder). It uses
-v1.1.1, the release that yzma v1.35.0 installs. To use another build, pass its
+v1.2.0, the release that yzma v1.36.0 installs. To use another build, pass its
 tag, or `latest` for the newest nightly build.
 
 ```
