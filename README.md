@@ -46,7 +46,7 @@ make serve
 Open <http://localhost:8080>, click **Load**, and wait for the model to
 download. The browser caches it.
 
-The list has four small models to start with.
+The list has six small models to start with.
 
 | Model | Size | Thinking |
 | --- | --- | --- |
@@ -54,6 +54,8 @@ The list has four small models to start with.
 | [LFM2.5 350M](https://huggingface.co/LiquidAI/LFM2.5-350M-GGUF) | approximately 220 MB | no |
 | [Qwen3.5 0.8B](https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF) | approximately 510 MB | yes |
 | [Gemma 3 1B Heretic Uncensored Thinking](https://huggingface.co/Andycurrent/Gemma-3-1B-it-GLM-4.7-Flash-Heretic-Uncensored-Thinking_GGUF) | approximately 770 MB | no |
+| [MiniCPM5 1B](https://huggingface.co/openbmb/MiniCPM5-1B-GGUF) | approximately 690 MB | no |
+| [LFM3 1.7B](https://huggingface.co/LiquidAI/LFM3-1.7B-GGUF) | approximately 1.1 GB | yes |
 
 Choose **Another URL** to enter your own. Any GGUF URL works if the host sends
 CORS headers. Hugging Face does.
