@@ -12,6 +12,8 @@ import (
 	"unicode/utf8"
 
 	"github.com/hybridgroup/yzma/pkg/llamawasm"
+	"github.com/hybridgroup/yzma/pkg/message"
+	"github.com/hybridgroup/yzma/pkg/template"
 )
 
 const (
@@ -49,6 +51,9 @@ var (
 	sampler llamawasm.Sampler
 
 	history = []turn{{Role: "system", Content: defaultSystem}}
+
+	// chatTemplate is the Jinja chat template of the model, or "".
+	chatTemplate string
 
 	// reasons is true when the model chat template supports thinking.
 	// thinking is what the page asks for.
@@ -154,15 +159,15 @@ func open(path string) {
 
 	history = history[:1]
 
-	template := llamawasm.ModelChatTemplate(model, "")
+	chatTemplate = llamawasm.ModelChatTemplate(model, "")
 
 	// Only a template that writes the marker itself belongs to a reasoning
 	// model. For other models such as LFM2.5 the thinking toggle is ignored,
 	// because an unknown marker makes the answer worse.
-	reasons = strings.Contains(template, thinkOpen)
+	reasons = strings.Contains(chatTemplate, thinkOpen)
 
 	// A base model has no chat template and gives poor chat answers.
-	if template == "" {
+	if chatTemplate == "" {
 		post("status", "this model has no chat template, so the answers will wander")
 	}
 
@@ -331,20 +336,15 @@ func ask(this js.Value, args []js.Value) any {
 // It drops the oldest turns until there is room for an answer.
 func prompt(maxTokens int32) []llamawasm.Token {
 	for {
-		var text strings.Builder
-		for i, message := range history {
-			formatted, err := llamawasm.ChatApplyTemplate(model, message.Role, message.Content, i == len(history)-1)
-			if err != nil {
-				// The model has no template, or llama.cpp is too old for this
-				// call. Fall back to the bare question.
-				return llamawasm.Tokenize(vocab, history[len(history)-1].Content, true, false)
-			}
-			text.WriteString(formatted)
+		text, err := format()
+		if err != nil {
+			// The model has no template. Fall back to the bare question.
+			return llamawasm.Tokenize(vocab, history[len(history)-1].Content, true, false)
 		}
 
 		// parseSpecial must be true, or the template markers tokenize as
 		// plain text and the model sees no chat.
-		tokens := llamawasm.Tokenize(vocab, thoughtPrefill(text.String()), true, true)
+		tokens := llamawasm.Tokenize(vocab, text, true, true)
 
 		if int32(len(tokens)) <= nCtx-maxTokens || len(history) <= 2 {
 			return tokens
@@ -359,10 +359,40 @@ func prompt(maxTokens int32) []llamawasm.Token {
 	}
 }
 
-// thoughtPrefill ends the prompt with the thinking block the page asks for.
+// format renders the conversation with the Jinja chat template of the model.
+// When the template does not render, it uses the llama.cpp template instead.
+func format() (string, error) {
+	if chatTemplate != "" {
+		messages := make([]message.Message, len(history))
+		for i, t := range history {
+			messages[i] = message.Chat{Role: t.Role, Content: t.Content}
+		}
+		opts := template.Options{EnableThinking: thinking}
+		// A vocab that adds no BOS token, such as MiniCPM5, expects the template to write it.
+		if bos := llamawasm.VocabBOS(vocab); bos != llamawasm.TokenNull && !llamawasm.VocabGetAddBOS(vocab) {
+			opts.BOSToken = llamawasm.VocabGetText(vocab, bos)
+		}
+		text, err := template.ApplyWithOptions(chatTemplate, messages, true, opts)
+		if err == nil {
+			return text, nil
+		}
+	}
+
+	var text strings.Builder
+	for i, t := range history {
+		formatted, err := llamawasm.ChatApplyTemplate(model, t.Role, t.Content, i == len(history)-1)
+		if err != nil {
+			return "", err
+		}
+		text.WriteString(formatted)
+	}
+	return thoughtPrefill(text.String()), nil
+}
+
+// thoughtPrefill ends the llama.cpp prompt with the thinking block the page asks for.
 //
 // A template that supports thinking may write its own block, and Qwen3 writes
-// an empty one when thinking is off. yzma renders one message at a time and
+// an empty one when thinking is off. llama.cpp renders one message at a time and
 // cannot pass options to the template, so this removes that block and writes
 // the one the page wants.
 func thoughtPrefill(text string) string {

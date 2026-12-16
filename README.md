@@ -156,10 +156,8 @@ The two CPU builds run in Firefox without any switches.
   off for the others.
 - The checkbox does nothing for a model that does not reason. `main.go` checks
   whether the model chat template supports thinking and ignores the checkbox
-  when it does not. With the checkbox on, the prompt ends with an open thinking
-  block. With it off, the prompt ends with an empty block, which tells the model
-  to answer right away. Some templates, such as Qwen3, write the empty block
-  themselves, so `main.go` removes that one first.
+  when it does not. The page passes the checkbox to the template as
+  `enable_thinking`, and the template writes the thinking block.
 - The Gemma model in the list has the plain Gemma template in its GGUF, which
   does not support thinking. The checkbox does nothing for it, even though the
   model name says thinking.
@@ -170,11 +168,11 @@ The two CPU builds run in Firefox without any switches.
   A larger model must be split into GGUF parts.
 - Use a model with a chat template. A base model has none. The page shows a
   warning, but the answers are poor.
-- `ChatApplyTemplate` formats one message at a time, so `prompt` in `main.go`
-  builds the conversation message by message. This is correct for a chatml
-  model such as Qwen. It is not fully correct for a model whose template adds
-  something once at the start of a conversation, such as Gemma, which folds the
-  system message into the first user turn.
+- `main.go` renders the whole conversation with the Jinja chat template of the
+  model through `pkg/template`, so the prompt is the one the model was trained
+  on. When the vocab adds no BOS token, as for MiniCPM5, the page gives the
+  template the BOS token to write. A template that does not render falls back
+  to `ChatApplyTemplate` of `llama.cpp`, one message at a time.
 - Discrete NVIDIA cards do not expose f16 shaders in Chrome. Such a machine
   falls back to the CPU unless you start Chrome with
   `--enable-dawn-features=vulkan_enable_f16_on_nvidia`.
